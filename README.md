@@ -1,2 +1,2 @@
 # multiple-disease-detection
-final year projectproject
+final year project
