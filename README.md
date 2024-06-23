@@ -1,2 +1,2 @@
-# multiple-disease-detection
+# Human_Disease_Prediction
 final year project
