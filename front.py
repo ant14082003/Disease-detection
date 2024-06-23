@@ -2,28 +2,27 @@ import pickle
 import streamlit as st
 from streamlit_option_menu import option_menu
 import numpy as np
+import pandas as pd
 
 
 
 
 
 # Load saved models
-diabetes_model = pickle.load(open('C:/Users/91910/OneDrive/Desktop/mdp/trained_model.sav', 'rb'))
+diabetes_model = pickle.load(open('C:/Users/91910/OneDrive/Desktop/mdp/diabetes_model.sav', 'rb'))
+diabetes_model_scaler = pickle.load(open('C:/Users/91910/OneDrive/Desktop/mdp/diabetes_model_scaler.sav', 'rb'))
 heart_disease_model = pickle.load(open('C:/Users/91910/OneDrive/Desktop/mdp/heart_disease_model.sav', 'rb'))
 parkinsons_model = pickle.load(open('C:/Users/91910/OneDrive/Desktop/mdp/parkinsons_model.sav', 'rb'))
 
 
 
 
-
-
-
 # Sidebar for navigation
 with st.sidebar:
-    selected = option_menu(
-        'Multiple Disease Prediction System',
+    selected = option_menu('multiple disease prediction system',
         ['Diabetes Prediction', 'Heart Disease Prediction', 'Parkinsons Disease Prediction'],
-        icons=['activity', 'heart', 'lungs-fill'],
+        menu_icon='hospital-fill',
+        icons=['activity', 'heart', 'person-fill'],
         default_index=0
     )
 
@@ -48,28 +47,50 @@ if selected == 'Diabetes Prediction':
 
     st.markdown(page_bg_img, unsafe_allow_html=True)
     
-    st.title('Diabetes Prediction using ML')
-    
-    # Input fields for user data
-    pregnancies = st.number_input('Number of Pregnancies', min_value=0, max_value=20, step=1)
-    glucose = st.number_input('Glucose Level', min_value=0, max_value=200)
-    blood_pressure = st.number_input('Blood Pressure value', min_value=0, max_value=150)
-    skin_thickness = st.number_input('Skin Thickness value', min_value=0, max_value=100)
-    insulin = st.number_input('Insulin Level', min_value=0, max_value=900)
-    bmi = st.number_input('BMI value', min_value=0.0, max_value=70.0)
-    dpf = st.number_input('Diabetes Pedigree Function value', min_value=0.0, max_value=2.5)
-    age = st.number_input('Age', min_value=0, max_value=120, step=1)
-    
-    if st.button('Predict Diabetes'):
-        # Prepare the input data
-        input_data = np.array([[pregnancies, glucose, blood_pressure, skin_thickness, insulin, bmi, dpf, age]])
+    # Streamlit webpage
+    st.title('Diabetes Prediction')
+
+    # Input fields
+    st.header('Patient Information')
+    pregnancies = st.number_input('Pregnancies', min_value=0, max_value=20, value=0)
+    glucose = st.number_input('Glucose', min_value=0, max_value=200, value=0)
+    blood_pressure = st.number_input('Blood Pressure', min_value=0, max_value=140, value=0)
+    skin_thickness = st.number_input('Skin Thickness', min_value=0, max_value=100, value=0)
+    insulin = st.number_input('Insulin', min_value=0, max_value=900, value=0)
+    bmi = st.number_input('BMI', min_value=0.0, max_value=70.0, value=0.0)
+    dpf = st.number_input('Diabetes Pedigree Function', min_value=0.0, max_value=2.5, value=0.0)
+    age = st.number_input('Age', min_value=0, max_value=120, value=0)
+
+    # Prediction button
+    if st.button('Predict'):
+        # Create a DataFrame for input values
+        input_data = pd.DataFrame({
+            'Pregnancies': [pregnancies],
+            'Glucose': [glucose],
+            'BloodPressure': [blood_pressure],
+            'SkinThickness': [skin_thickness],
+            'Insulin': [insulin],
+            'BMI': [bmi],
+            'DiabetesPedigreeFunction': [dpf],
+            'Age': [age]
+        })
+
+        # Scale the input data
+        input_data_scaled = diabetes_model_scaler.transform(input_data)
+
         # Make prediction
-        prediction = diabetes_model.predict(input_data)
-        probability = diabetes_model.predict_proba(input_data)[0][1]
-        if prediction[0] == 1:
-            st.write(f"The person is likely to have diabetes with a probability of {probability:.2f}.")
-        else:
-            st.write(f"The person is not likely to have diabetes with a probability of {probability:.2f}.")
+        prediction_prob = diabetes_model.predict_proba(input_data_scaled)[:, 1][0]
+        prediction = diabetes_model.predict(input_data_scaled)[0]
+
+        # Display the result
+        st.subheader('Prediction')
+        st.write(f'The probability of having diabetes is {prediction_prob:.2f}')
+        st.write(f'Prediction: {"Diabetes" if prediction == 1 else "No Diabetes"}')
+
+
+
+
+
 
 # Heart Disease Prediction Page
 if selected == 'Heart Disease Prediction':
@@ -121,9 +142,5 @@ if selected == 'Heart Disease Prediction':
         else:
             st.write(f"The person is not likely to have heart disease with a probability of {probability:.2f}.")
 
-# Lung Cancer Prediction Page
-if selected == 'Parkinsons Disease Prediction':
-    st.title('Parkinsons disease Prediction using ML')
-    # Add input fields and prediction logic here
-    st.write("Parkinsons disease prediction is under development.")
-
+        
+   
